@@ -1,0 +1,355 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  username         String    @unique
+  fullName         String
+  passwordHash     String?
+  googleId         String?   @unique
+  role             String    @default("USER") // USER | ADMIN
+  emailVerified    Boolean   @default(false)
+  avatarUrl        String?
+  bio              String?
+  keyboardLayout   String    @default("QWERTY") // QWERTY | DVORAK | COLEMAK | AZERTY
+  theme            String    @default("light") // light | dark
+  typingTheme      String    @default("navy-royal")
+  soundEnabled     Boolean   @default(true)
+  dailyReminder    Boolean   @default(false)
+  reminderTime     String?   @default("19:00")
+  accessibilityJson String   @default("{}")
+  xp               Int       @default(0)
+  currentLevel     Int       @default(1)
+  currentStreak    Int       @default(0)
+  longestStreak    Int       @default(0)
+  lastPracticeDate String?
+  suspended        Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  emailTokens          EmailToken[]
+  lessonProgress       LessonProgress[]
+  testSessions         TestSession[]
+  typingResults        TypingResult[]
+  keyErrorStats        KeyErrorStat[]
+  customTexts          CustomText[]
+  gameScores           GameScore[]
+  achievements         UserAchievement[]
+  challengeAttempts    DailyChallengeAttempt[]
+  certificates         Certificate[]
+  suspiciousActivities SuspiciousActivity[]
+  feedbacks            Feedback[]
+  sentFriendships      Friendship[] @relation("UserFriendships")
+  receivedFriendships  Friendship[] @relation("FriendOf")
+}
+
+model EmailToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  type      String   // VERIFY_EMAIL | RESET_PASSWORD
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model Friendship {
+  id        String   @id @default(cuid())
+  userId    String
+  friendId  String
+  status    String   @default("ACCEPTED") // PENDING | ACCEPTED
+  createdAt DateTime @default(now())
+
+  user   User @relation("UserFriendships", fields: [userId], references: [id], onDelete: Cascade)
+  friend User @relation("FriendOf", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId])
+}
+
+model RoadmapLevel {
+  id               String @id @default(cuid())
+  level            Int    @unique
+  title            String
+  subtitle         String
+  description      String
+  requiredLessons  Int    @default(1)
+  requiredWpm      Int    @default(0)
+  requiredAccuracy Float  @default(0)
+  badgeColor       String @default("#7c3aed")
+}
+
+model Lesson {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  category       String   // ALPHABET | WORD | SENTENCE | PARAGRAPH | CODE | EMAIL | PUNCTUATION
+  subcategory    String   // e.g. lowercase, uppercase, home-row, top-row, bottom-row, numbers, symbols, beginner, intermediate, advanced, professional
+  difficulty     String   @default("BEGINNER") // BEGINNER | INTERMEDIATE | ADVANCED | PROFESSIONAL
+  levelNumber    Int      @default(1)
+  title          String
+  description    String
+  content        String
+  focusKeys      String   @default("")
+  targetWpm      Int      @default(20)
+  targetAccuracy Float    @default(90)
+  orderIndex     Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  progress LessonProgress[]
+
+  @@index([category, levelNumber])
+}
+
+model LessonProgress {
+  id              String    @id @default(cuid())
+  userId          String
+  lessonId        String
+  completed       Boolean   @default(false)
+  bestWpm         Float     @default(0)
+  bestAccuracy    Float     @default(0)
+  attempts        Int       @default(0)
+  totalSeconds    Int       @default(0)
+  lastCompletedAt DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model TestSession {
+  id                String    @id @default(cuid())
+  userId            String?
+  mode              String    @default("TEST") // TEST | CERTIFICATION
+  durationSeconds   Int
+  targetText        String
+  certificationTier String?
+  startedAt         DateTime  @default(now())
+  expiresAt         DateTime
+  completedAt       DateTime?
+  disqualified      Boolean   @default(false)
+  warningsCount     Int       @default(0)
+  used              Boolean   @default(false)
+
+  user          User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  typingResult  TypingResult?
+  suspiciousLog SuspiciousActivity[]
+
+  @@index([userId, mode])
+}
+
+model TypingResult {
+  id                String   @id @default(cuid())
+  userId            String?
+  sessionId         String?  @unique
+  lessonId          String?
+  mode              String   @default("TEST") // TEST | PRACTICE | CERTIFICATION
+  category          String   @default("TIMED_TEST")
+  durationSeconds   Int
+  grossWpm          Float
+  netWpm            Float
+  cpm               Float
+  accuracy          Float
+  consistency       Float    @default(0)
+  correctChars      Int
+  incorrectChars    Int
+  totalChars        Int
+  totalErrors       Int
+  timelineJson      String   @default("[]")
+  mistypedCharsJson String   @default("{}")
+  isOfficialCert    Boolean  @default(false)
+  isFlagged         Boolean  @default(false)
+  flagReasonsJson   String   @default("[]")
+  createdAt         DateTime @default(now())
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  session     TestSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  certificate Certificate?
+
+  @@index([userId, createdAt])
+  @@index([netWpm])
+  @@index([accuracy])
+}
+
+model KeyErrorStat {
+  id         String   @id @default(cuid())
+  userId     String
+  charKey    String
+  errorCount Int      @default(0)
+  hitCount   Int      @default(0)
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, charKey])
+}
+
+model CustomText {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model GameConfig {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String
+  description      String
+  icon             String   @default("Gamepad2")
+  difficultiesJson String   @default("[\"easy\",\"medium\",\"hard\"]")
+  isActive         Boolean  @default(true)
+  orderIndex       Int      @default(0)
+  updatedAt        DateTime @updatedAt
+}
+
+model GameScore {
+  id              String   @id @default(cuid())
+  userId          String
+  gameSlug        String
+  difficulty      String   @default("medium")
+  score           Int
+  levelReached    Int      @default(1)
+  wpm             Float    @default(0)
+  accuracy        Float    @default(0)
+  durationSeconds Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([gameSlug, score])
+  @@index([userId, createdAt])
+}
+
+model Achievement {
+  id          String @id @default(cuid())
+  code        String @unique
+  title       String
+  description String
+  icon        String
+  category    String // SPEED | ACCURACY | STREAK | LESSONS | GAMES | CERTIFICATION
+  xpReward    Int    @default(50)
+  threshold   Float  @default(1)
+
+  users UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model DailyChallenge {
+  id             String @id @default(cuid())
+  dateStr        String @unique // YYYY-MM-DD
+  title          String
+  description    String
+  category       String @default("SPEED")
+  targetWpm      Int
+  targetAccuracy Float
+  content        String
+  xpReward       Int    @default(100)
+
+  attempts DailyChallengeAttempt[]
+}
+
+model DailyChallengeAttempt {
+  id           String    @id @default(cuid())
+  userId       String
+  challengeId  String
+  completed    Boolean   @default(false)
+  bestWpm      Float     @default(0)
+  bestAccuracy Float     @default(0)
+  completedAt  DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])
+}
+
+model Certificate {
+  id              String    @id @default(cuid())
+  certificateId   String    @unique // e.g. TM-2026-AB12CD
+  userId          String
+  fullName        String
+  tier            String    // BRONZE | SILVER | GOLD | PLATINUM | DIAMOND
+  title           String
+  wpm             Float
+  accuracy        Float
+  durationSeconds Int
+  testResultId    String    @unique
+  issuedAt        DateTime  @default(now())
+  revoked         Boolean   @default(false)
+  revokedReason   String?
+  revokedAt       DateTime?
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  testResult TypingResult @relation(fields: [testResultId], references: [id], onDelete: Cascade)
+
+  @@index([userId, tier])
+}
+
+model SuspiciousActivity {
+  id         String   @id @default(cuid())
+  userId     String?
+  sessionId  String?
+  eventType  String   // TAB_SWITCH | WINDOW_BLUR | PASTE_ATTEMPT | BOT_TIMING | SUPERHUMAN_SPEED | SHORT_DURATION
+  severity   String   @default("MEDIUM") // LOW | MEDIUM | HIGH
+  details    String
+  reviewed   Boolean  @default(false)
+  resolution String?
+  createdAt  DateTime @default(now())
+
+  user    User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  session TestSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([reviewed, createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  name      String
+  email     String
+  category  String   @default("GENERAL") // GENERAL | BUG | FEATURE | CERTIFICATE | SUPPORT
+  subject   String
+  message   String
+  status    String   @default("OPEN") // OPEN | REVIEWED | RESOLVED
+  adminNote String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  valueJson String
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --tm-bg: #f4f6fc;
+    --tm-surface: #ffffff;
+    --tm-surface-muted: #eef2fb;
+    --tm-border: #dce3f2;
+    --tm-text: #0b1533;
+    --tm-muted: #526180;
+    --tm-accent: #7c3aed;
+    --tm-accent-2: #1e3c82;
+    --tm-typing-bg: #0d1736;
+    --tm-typing-text: #64748b;
+    --tm-typing-correct: #f8fafc;
+    --tm-typing-error: #fb7185;
+    --tm-typing-caret: #a78bfa;
+  }
+
+  .dark {
+    --tm-bg: #060c1f;
+    --tm-surface: #0c1736;
+    --tm-surface-muted: #13224c;
+    --tm-border: #1e3369;
+    --tm-text: #f1f5f9;
+    --tm-muted: #94a3b8;
+  }
+
+  /* Custom typing themes */
+  [data-typing-theme='navy-royal'] {
+    --tm-typing-bg: #0b1533;
+    --tm-typing-text: #64748b;
+    --tm-typing-correct: #f8fafc;
+    --tm-typing-error: #fb7185;
+    --tm-typing-caret: #a78bfa;
+  }
+  [data-typing-theme='purple-dusk'] {
+    --tm-typing-bg: #1e1538;
+    --tm-typing-text: #8b7ba8;
+    --tm-typing-correct: #f5f3ff;
+    --tm-typing-error: #f472b6;
+    --tm-typing-caret: #c084fc;
+  }
+  [data-typing-theme='clean-light'] {
+    --tm-typing-bg: #ffffff;
+    --tm-typing-text: #94a3b8;
+    --tm-typing-correct: #0b1533;
+    --tm-typing-error: #e11d48;
+    --tm-typing-caret: #7c3aed;
+  }
+  [data-typing-theme='ocean-slate'] {
+    --tm-typing-bg: #0b2239;
+    --tm-typing-text: #5d7e99;
+    --tm-typing-correct: #e0f2fe;
+    --tm-typing-error: #fda4af;
+    --tm-typing-caret: #38bdf8;
+  }
+  [data-typing-theme='midnight-gold'] {
+    --tm-typing-bg: #111827;
+    --tm-typing-text: #6b7280;
+    --tm-typing-correct: #fef3c7;
+    --tm-typing-error: #f87171;
+    --tm-typing-caret: #d4a843;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  }
+
+  .a11y-high-contrast {
+    filter: contrast(1.15);
+  }
+  .a11y-dyslexia {
+    font-family: 'OpenDyslexic', 'Inter', Verdana, sans-serif !important;
+    letter-spacing: 0.04em;
+    word-spacing: 0.14em;
+  }
+  .a11y-reduced-motion * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@layer components {
+  .tm-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-glass transition-all duration-200 dark:border-navy-700/70 dark:bg-navy-900 dark:shadow-glass-dark;
+  }
+  .tm-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-navy-700 via-brand-indigo to-brand-purple px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glow focus:outline-none focus:ring-2 focus:ring-brand-violet/60 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0;
+  }
+  .tm-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-navy-800 transition-all duration-200 hover:border-brand-purple/40 hover:bg-navy-50 focus:outline-none focus:ring-2 focus:ring-brand-purple/30 dark:border-navy-700 dark:bg-navy-800 dark:text-slate-100 dark:hover:border-brand-violet/60 dark:hover:bg-navy-700;
+  }
+  .tm-input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/20 dark:border-navy-700 dark:bg-navy-950 dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+  .tm-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 58, 237, 0.45);
+}
+
+@keyframes caretBlink {
+  0%, 48% { opacity: 1; }
+  50%, 100% { opacity: 0.2; }
+}
+.animate-caret {
+  animation: caretBlink 1s infinite;
+}
