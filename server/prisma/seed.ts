@@ -11,25 +11,21 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Seeding Typing Pro database...');
 
-  // 1. Seed default Admin account (no fabricated typing stats!)
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@typingmaster.com').toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD || 'AdminPassword123!';
-  const adminName = process.env.ADMIN_NAME || 'Akshay Avula';
-  const adminHash = await bcrypt.hash(adminPassword, 12);
-
-  await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: {},
-    create: {
-      email: adminEmail,
-      username: 'admin',
-      fullName: adminName,
-      passwordHash: adminHash,
-      role: 'ADMIN',
-      emailVerified: true,
-      bio: 'Platform Administrator & Creator of Typing Pro.',
-    },
-  });
+  // 1. Administrator creation is explicitly opt-in; catalog seeding never creates a login.
+  if (process.argv.includes('--create-admin')) {
+    const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD || '';
+    const adminName = (process.env.ADMIN_NAME || 'Typing Pro Administrator').trim();
+    if (!adminEmail || adminPassword.length < 12) {
+      throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters) before creating an administrator.');
+    }
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
+    await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: {},
+      create: { email: adminEmail, username: 'admin', fullName: adminName, passwordHash, role: 'ADMIN', emailVerified: true, bio: 'Platform Administrator & Creator of Typing Pro.' },
+    });
+  }
 
   // 2. Seed Beginner-to-Pro Roadmap Levels 1–10
   const roadmapLevels = [
@@ -138,7 +134,7 @@ async function main() {
   for (const lvl of roadmapLevels) {
     await prisma.roadmapLevel.upsert({
       where: { level: lvl.level },
-      update: lvl,
+      update: {},
       create: lvl,
     });
   }
@@ -455,7 +451,7 @@ async function main() {
   for (const lesson of lessons) {
     await prisma.lesson.upsert({
       where: { slug: lesson.slug },
-      update: lesson,
+      update: {},
       create: lesson,
     });
   }
@@ -531,7 +527,7 @@ async function main() {
   for (const game of games) {
     await prisma.gameConfig.upsert({
       where: { slug: game.slug },
-      update: game,
+      update: {},
       create: game,
     });
   }
@@ -558,7 +554,7 @@ async function main() {
   for (const ach of achievements) {
     await prisma.achievement.upsert({
       where: { code: ach.code },
-      update: ach,
+      update: {},
       create: ach,
     });
   }
@@ -629,7 +625,7 @@ async function main() {
     });
   }
 
-  console.log(`Seed complete! Admin login: ${adminEmail} / ${adminPassword}`);
+  console.log('Catalog initialization complete.');
 }
 
 main()
