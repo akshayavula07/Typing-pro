@@ -96,8 +96,9 @@ function sanitizeUser(u: {
 }
 
 router.get('/config', (_req, res) => {
+  const googleEnabled = Boolean(config.googleClientId);
   res.json({
-    googleEnabled: Boolean(config.googleClientId),
+    googleEnabled,
     googleClientId: config.googleClientId || null,
   });
 });

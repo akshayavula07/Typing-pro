@@ -356,6 +356,37 @@ export function DashboardPage() {
             </div>
           </div>
 
+          {/* Dedicated Accuracy % Chart */}
+          <div className="tm-card p-6">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h3 className="font-display text-base font-bold text-navy-900 dark:text-white">
+                Accuracy Trend ({range === 'weekly' ? 'Last 7 Days' : 'Last 30 Days'})
+              </h3>
+              <span className="tm-pill bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                Avg {data.summary.avgAccuracy}%
+              </span>
+            </div>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={graphData} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="accFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94a3b8' }} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#94a3b8' }} unit="%" />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0b1533', borderColor: '#2d4b8c', borderRadius: 12, color: '#fff', fontSize: 12 }}
+                  />
+                  <Area type="monotone" dataKey="accuracy" name="Accuracy %" stroke="#10b981" strokeWidth={2.5} fill="url(#accFill)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
           {/* Recent Results & Achievements */}
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="tm-card p-6 lg:col-span-7">

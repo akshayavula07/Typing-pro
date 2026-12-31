@@ -13,6 +13,8 @@ interface ThemeContextValue {
   setKeyboardLayout: (layout: KeyboardLayoutId) => void;
   soundEnabled: boolean;
   setSoundEnabled: (enabled: boolean) => void;
+  soundVolume: number;
+  setSoundVolume: (volume: number) => void;
   accessibility: AccessibilitySettings;
   setAccessibility: (next: AccessibilitySettings) => void;
 }
@@ -29,6 +31,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     () => (localStorage.getItem('tm_layout') as KeyboardLayoutId) || 'QWERTY',
   );
   const [soundEnabled, setSoundEnabledState] = useState(() => localStorage.getItem('tm_sound') !== 'false');
+  const [soundVolume, setSoundVolumeState] = useState(() => {
+    const raw = Number(localStorage.getItem('tm_sound_vol'));
+    return Number.isFinite(raw) && raw >= 0 && raw <= 1 ? raw : 0.7;
+  });
   const [accessibility, setAccessibilityState] = useState<AccessibilitySettings>(() => {
     try {
       return JSON.parse(localStorage.getItem('tm_a11y') || '{}');
@@ -58,6 +64,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [soundEnabled]);
 
   useEffect(() => {
+    sound.setVolume(soundVolume);
+    localStorage.setItem('tm_sound_vol', String(soundVolume));
+  }, [soundVolume]);
+
+  useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('a11y-high-contrast', Boolean(accessibility.highContrast));
     root.classList.toggle('a11y-dyslexia', Boolean(accessibility.dyslexiaFont));
@@ -77,6 +88,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         setKeyboardLayout: setKeyboardLayoutState,
         soundEnabled,
         setSoundEnabled: setSoundEnabledState,
+        soundVolume,
+        setSoundVolume: setSoundVolumeState,
         accessibility,
         setAccessibility: setAccessibilityState,
       }}

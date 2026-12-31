@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Car, Crosshair, Heart, Play, RotateCcw, Zap } from 'lucide-react';
+import { Car, Crosshair, Heart, Play, RotateCcw, Shield, Zap } from 'lucide-react';
 import { PUZZLE_WORDS, WORD_BANKS } from '../../lib/wordBanks';
 import { sound } from '../../lib/sound';
 
@@ -711,6 +711,176 @@ export function WordPuzzleGame({ difficulty, onFinish }: { difficulty: Diff; onF
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ---------------- 7. WORD SURVIVAL ---------------- */
+export function WordSurvivalGame({ difficulty, onFinish }: { difficulty: Diff; onFinish: (p: GameEndPayload) => void }) {
+  const baseMs = difficulty === 'easy' ? 7500 : difficulty === 'hard' ? 4200 : 5800;
+  const [running, setRunning] = useState(false);
+  const [word, setWord] = useState('');
+  const [input, setInput] = useState('');
+  const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [wave, setWave] = useState(1);
+  const [streak, setStreak] = useState(0);
+  const [cleared, setCleared] = useState(0);
+  const [misses, setMisses] = useState(0);
+  const [timeRatio, setTimeRatio] = useState(1); // 0..1
+
+  const startRef = useRef(0);
+  const wordDeadlineRef = useRef(0);
+  const wordDurationRef = useRef(baseMs);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const finishedRef = useRef(false);
+
+  const spawnNext = (nextWave: number) => {
+    const dur = Math.max(2100, baseMs - (nextWave - 1) * 420);
+    wordDurationRef.current = dur;
+    wordDeadlineRef.current = Date.now() + dur;
+    setWord(pickWord(difficulty));
+    setInput('');
+    setTimeRatio(1);
+  };
+
+  const start = () => {
+    finishedRef.current = false;
+    setScore(0);
+    setLives(3);
+    setWave(1);
+    setStreak(0);
+    setCleared(0);
+    setMisses(0);
+    startRef.current = Date.now();
+    spawnNext(1);
+    setRunning(true);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  const endGame = (finalScore: number, finalWave: number, finalCleared: number, finalMisses: number) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    setRunning(false);
+    const elapsed = Math.max(1, Math.round((Date.now() - startRef.current) / 1000));
+    onFinish({
+      score: finalScore,
+      levelReached: finalWave,
+      wpm: Math.round((finalCleared / (elapsed / 60)) * 10) / 10,
+      accuracy: Math.round((finalCleared / Math.max(1, finalCleared + finalMisses)) * 1000) / 10,
+      durationSeconds: elapsed,
+    });
+  };
+
+  useEffect(() => {
+    if (!running) return;
+    const tick = setInterval(() => {
+      const remaining = wordDeadlineRef.current - Date.now();
+      const ratio = Math.max(0, remaining / wordDurationRef.current);
+      setTimeRatio(ratio);
+      if (remaining <= 0) {
+        sound.playError();
+        setStreak(0);
+        setMisses((m) => m + 1);
+        setLives((prev) => {
+          if (prev <= 1) {
+            clearInterval(tick);
+            endGame(score, wave, cleared, misses + 1);
+            return 0;
+          }
+          spawnNext(wave);
+          return prev - 1;
+        });
+      }
+    }, 60);
+    return () => clearInterval(tick);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, score, wave, cleared, misses]);
+
+  const handleChange = (val: string) => {
+    if (!running) return;
+    if (val.length > input.length && !word.startsWith(val.trim().toLowerCase())) {
+      sound.playError();
+      setStreak(0);
+      setMisses((m) => m + 1);
+    } else {
+      sound.playKey();
+    }
+    setInput(val);
+
+    if (val.trim().toLowerCase() === word.toLowerCase()) {
+      sound.playLaser();
+      const nextStreak = streak + 1;
+      const nextCleared = cleared + 1;
+      const nextWave = 1 + Math.floor(nextCleared / 6);
+      const timeBonus = Math.round(timeRatio * 20);
+      const nextScore = score + word.length * 12 + nextStreak * 4 + timeBonus;
+
+      setStreak(nextStreak);
+      setCleared(nextCleared);
+      setWave(nextWave);
+      setScore(nextScore);
+
+      // Every 10 consecutive clean words restores 1 heart (up to 4)
+      if (nextStreak % 10 === 0) {
+        sound.playSuccess();
+        setLives((l) => Math.min(4, l + 1));
+      }
+      spawnNext(nextWave);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-navy-900 px-4 py-3 text-sm text-white">
+        <div className="flex gap-5 font-mono">
+          <span>Score: <strong className="text-brand-violet">{score}</strong></span>
+          <span>Wave: <strong className="text-sky-400">{wave}</strong></span>
+          <span>Streak: <strong className="text-emerald-400">{streak}</strong></span>
+        </div>
+        <div className="flex items-center gap-1">
+          {Array.from({ length: Math.max(3, lives) }).map((_, i) => (
+            <Heart key={i} className={`h-4 w-4 ${i < lives ? 'fill-rose-500 text-rose-500' : 'text-slate-600'}`} />
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-navy-700 bg-gradient-to-br from-navy-950 via-[#17123a] to-[#0b1533] p-10 text-center text-white">
+        {!running ? (
+          <div className="space-y-3">
+            <Shield className="mx-auto h-10 w-10 text-emerald-400" />
+            <h3 className="font-display text-2xl font-bold">Word Survival</h3>
+            <p className="mx-auto max-w-sm text-sm text-slate-300">
+              Survive escalating waves before the timer drains. Hit a 10-word streak to recover a heart!
+            </p>
+            <button onClick={start} className="tm-btn-primary">
+              <Play className="h-4 w-4" /> Enter Survival
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="mx-auto h-2.5 max-w-md overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full transition-all duration-75 ${
+                  timeRatio > 0.5 ? 'bg-emerald-400' : timeRatio > 0.25 ? 'bg-amber-400' : 'bg-rose-500'
+                }`}
+                style={{ width: `${Math.round(timeRatio * 100)}%` }}
+              />
+            </div>
+            <p className="font-mono text-4xl font-extrabold tracking-wide text-violet-200 sm:text-5xl">{word}</p>
+            <p className="text-xs text-slate-400">Cleared: {cleared} · Every 10 streak restores +1 life</p>
+          </div>
+        )}
+      </div>
+
+      <input
+        ref={inputRef}
+        disabled={!running}
+        value={input}
+        onChange={(e) => handleChange(e.target.value)}
+        placeholder={running ? 'Type fast to survive...' : 'Press Enter Survival to begin'}
+        className="tm-input text-center font-mono text-lg"
+      />
     </div>
   );
 }

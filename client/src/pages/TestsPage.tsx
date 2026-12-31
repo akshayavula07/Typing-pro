@@ -285,6 +285,12 @@ export function TestsPage() {
             targetText={targetText}
             durationSeconds={duration}
             personalBest={personalBest}
+            disableCopyPaste
+            onAntiCheatEvent={(evt) => {
+              if (evt === 'PASTE_ATTEMPT') {
+                showToast('Copy & paste is disabled during timed typing tests.', 'error');
+              }
+            }}
             onComplete={handleComplete}
             onReset={() => startSession(duration)}
           />

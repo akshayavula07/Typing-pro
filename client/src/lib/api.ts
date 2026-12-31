@@ -1,5 +1,21 @@
 const TOKEN_KEY = 'tm_auth_token';
 
+/**
+ * Resolves the backend origin:
+ * - Uses VITE_API_URL when configured (recommended for Vercel -> Render production).
+ * - Falls back to same-origin relative requests in local dev (via Vite proxy).
+ */
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+export const SOCKET_ORIGIN = (import.meta.env.VITE_SOCKET_URL || API_ORIGIN || '').trim().replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path;
+  }
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return API_ORIGIN ? `${API_ORIGIN}/api${normalized}` : `/api${normalized}`;
+}
+
 export function getStoredToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -37,10 +53,15 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(path.startsWith('http') ? path : `/api${path}`, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new ApiError('Unable to reach the server. Please check your connection and try again.', 0);
+  }
 
   const text = await res.text();
   let data: unknown = null;

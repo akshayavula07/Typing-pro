@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
+import { api } from './lib/api';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
@@ -19,12 +21,24 @@ import { LeaderboardPage } from './pages/LeaderboardPage';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage, ContactPage, PrivacyPage, TermsPage } from './pages/InfoPages';
 
-const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+const ENV_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
 export default function App() {
-  return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <ThemeProvider>
+  const [googleClientId, setGoogleClientId] = useState(ENV_GOOGLE_CLIENT_ID);
+
+  useEffect(() => {
+    if (ENV_GOOGLE_CLIENT_ID) return;
+    api<{ googleEnabled: boolean; googleClientId: string | null }>('/auth/config')
+      .then((res) => {
+        if (res.googleEnabled && res.googleClientId) {
+          setGoogleClientId(res.googleClientId);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const content = (
+    <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
           <BrowserRouter>
@@ -78,7 +92,12 @@ export default function App() {
           </BrowserRouter>
         </AuthProvider>
       </ToastProvider>
-      </ThemeProvider>
-    </GoogleOAuthProvider>
+    </ThemeProvider>
+  );
+
+  return googleClientId ? (
+    <GoogleOAuthProvider clientId={googleClientId}>{content}</GoogleOAuthProvider>
+  ) : (
+    content
   );
 }

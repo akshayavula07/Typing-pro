@@ -511,6 +511,14 @@ async function main() {
       orderIndex: 6,
     },
     {
+      slug: 'word-survival',
+      name: 'Word Survival',
+      description: 'Survive escalating waves before the countdown drains. Hit 10-word streaks to restore lives!',
+      icon: 'Shield',
+      difficultiesJson: JSON.stringify(['easy', 'medium', 'hard']),
+      orderIndex: 8,
+    },
+    {
       slug: 'multiplayer-race',
       name: 'Multiplayer Typing Race',
       description: 'Create or join a live Socket.IO room and race real players head-to-head in real time.',

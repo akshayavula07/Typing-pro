@@ -1,7 +1,7 @@
 import { Server as HttpServer } from 'node:http';
 import { Server as SocketServer, Socket } from 'socket.io';
 import crypto from 'node:crypto';
-import { config } from '../config';
+import { config, isOriginAllowed } from '../config';
 
 interface RacePlayer {
   socketId: string;
@@ -60,9 +60,14 @@ function broadcastRoomsList(io: SocketServer) {
 export function initMultiplayerSocket(httpServer: HttpServer): SocketServer {
   const io = new SocketServer(httpServer, {
     cors: {
-      origin: config.clientUrl.split(',').map((s) => s.trim()),
+      origin: (origin, callback) => {
+        if (isOriginAllowed(origin)) callback(null, true);
+        else callback(new Error(`Origin ${origin} not allowed for Socket.IO`));
+      },
       credentials: true,
+      methods: ['GET', 'POST'],
     },
+    transports: ['websocket', 'polling'],
   });
 
   io.on('connection', (socket: Socket) => {

@@ -4,6 +4,7 @@ import { Car, Copy, LogOut, Play, Trophy, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { sound } from '../../lib/sound';
+import { SOCKET_ORIGIN } from '../../lib/api';
 
 interface RacePlayer {
   socketId: string;
@@ -39,7 +40,13 @@ export function MultiplayerRace() {
   const [errors, setErrors] = useState(0);
 
   useEffect(() => {
-    const socket = io('/', { transports: ['websocket', 'polling'] });
+    const socket = io(SOCKET_ORIGIN || undefined, {
+      path: '/socket.io',
+      transports: ['websocket', 'polling'],
+      withCredentials: true,
+      reconnectionAttempts: 8,
+      reconnectionDelay: 1200,
+    });
     socketRef.current = socket;
 
     socket.on('connect', () => {

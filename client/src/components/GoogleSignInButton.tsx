@@ -1,12 +1,19 @@
-import { useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { AlertCircle } from 'lucide-react';
+import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
 
-const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+const ENV_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+
+// Lightweight helper so GoogleSignInButton knows whether a Google Client ID is available
+export const GoogleConfigContext = createContext<string>(ENV_GOOGLE_CLIENT_ID);
+export function useGoogleClientId() {
+  return useContext(GoogleConfigContext);
+}
 
 export function GoogleSignInButton({
   mode = 'signin',
@@ -20,10 +27,22 @@ export function GoogleSignInButton({
   const { theme } = useTheme();
   const navigate = useNavigate();
 
+  const [clientId, setClientId] = useState(ENV_GOOGLE_CLIENT_ID);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  if (!GOOGLE_CLIENT_ID) {
+  useEffect(() => {
+    if (ENV_GOOGLE_CLIENT_ID) return;
+    api<{ googleEnabled: boolean; googleClientId: string | null }>('/auth/config')
+      .then((res) => {
+        if (res.googleEnabled && res.googleClientId) {
+          setClientId(res.googleClientId);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  if (!clientId) {
     return null;
   }
 

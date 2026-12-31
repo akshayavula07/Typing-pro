@@ -39,8 +39,8 @@ const FEATURES = [
   },
   {
     icon: Gamepad2,
-    title: '7 Playable Typing Games',
-    desc: 'Build reflexes in Word Rain, Typing Racer, Word Shooter, Speed Challenge, Alphabet Challenge, Word Puzzle, and Multiplayer Race.',
+    title: '8 Playable Typing Games',
+    desc: 'Build reflexes in Word Rain, Typing Racer, Word Shooter, Speed Challenge, Word Survival, Alphabet Challenge, Word Puzzle, and Multiplayer Race.',
     color: 'from-violet-500 to-fuchsia-600',
   },
   {

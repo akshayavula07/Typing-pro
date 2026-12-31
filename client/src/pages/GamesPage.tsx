@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Car, CloudRain, Crosshair, Puzzle, Trophy, Type, Users, Zap } from 'lucide-react';
+import { Car, CloudRain, Crosshair, Puzzle, Shield, Trophy, Type, Users, Volume2, VolumeX, Zap } from 'lucide-react';
 import { api } from '../lib/api';
 import { GameConfig } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import {
   AlphabetChallengeGame,
@@ -11,6 +12,7 @@ import {
   WordPuzzleGame,
   WordRainGame,
   WordShooterGame,
+  WordSurvivalGame,
   TypingRacerGame,
 } from '../components/games/SinglePlayerGames';
 import { MultiplayerRace } from '../components/games/MultiplayerRace';
@@ -20,6 +22,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Car,
   Crosshair,
   Zap,
+  Shield,
   Type,
   Puzzle,
   Users,
@@ -36,6 +39,7 @@ interface LeaderboardRow {
 
 export function GamesPage() {
   const { user } = useAuth();
+  const { soundEnabled, setSoundEnabled, soundVolume, setSoundVolume } = useTheme();
   const { showToast } = useToast();
 
   const [games, setGames] = useState<GameConfig[]>([]);
@@ -99,29 +103,60 @@ export function GamesPage() {
         <div>
           <h1 className="font-display text-3xl font-bold text-navy-900 dark:text-white">Interactive Typing Games</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Seven playable games with difficulty tiers, sound effects, XP rewards, and live leaderboards.
+            Eight playable games with difficulty tiers, mute & volume controls, XP rewards, and live leaderboards.
           </p>
         </div>
 
-        {selectedSlug !== 'multiplayer-race' && (
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 dark:border-navy-700 dark:bg-navy-900">
-            {(['easy', 'medium', 'hard'] as const).map((d) => (
-              <button
-                key={d}
-                onClick={() => setDifficulty(d)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition ${
-                  difficulty === d ? 'bg-brand-purple text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-navy-800'
-                }`}
-              >
-                {d}
-              </button>
-            ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Audio Mute & Volume Controls */}
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 dark:border-navy-700 dark:bg-navy-900">
+            <button
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              className="text-slate-600 transition hover:text-brand-purple dark:text-slate-300"
+              aria-label={soundEnabled ? 'Mute sounds' : 'Unmute sounds'}
+              title={soundEnabled ? 'Mute' : 'Unmute'}
+            >
+              {soundEnabled && soundVolume > 0 ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 opacity-60" />}
+            </button>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={soundEnabled ? soundVolume : 0}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setSoundVolume(v);
+                if (v > 0 && !soundEnabled) setSoundEnabled(true);
+              }}
+              aria-label="Game sound volume"
+              className="h-1.5 w-20 cursor-pointer accent-brand-purple"
+            />
+            <span className="w-8 text-right font-mono text-[10px] font-semibold text-slate-500">
+              {soundEnabled ? `${Math.round(soundVolume * 100)}%` : 'OFF'}
+            </span>
           </div>
-        )}
+
+          {selectedSlug !== 'multiplayer-race' && (
+            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 dark:border-navy-700 dark:bg-navy-900">
+              {(['easy', 'medium', 'hard'] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setDifficulty(d)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition ${
+                    difficulty === d ? 'bg-brand-purple text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-navy-800'
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Game Selector Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {games.map((g) => {
           const Icon = ICON_MAP[g.icon] || Zap;
           const active = g.slug === selectedSlug;
@@ -164,6 +199,7 @@ export function GamesPage() {
           {selectedSlug === 'typing-racer' && <TypingRacerGame key={`tr-${difficulty}`} difficulty={difficulty} onFinish={handleFinish} />}
           {selectedSlug === 'word-shooter' && <WordShooterGame key={`ws-${difficulty}`} difficulty={difficulty} onFinish={handleFinish} />}
           {selectedSlug === 'speed-challenge' && <SpeedChallengeGame key={`sc-${difficulty}`} difficulty={difficulty} onFinish={handleFinish} />}
+          {selectedSlug === 'word-survival' && <WordSurvivalGame key={`sv-${difficulty}`} difficulty={difficulty} onFinish={handleFinish} />}
           {selectedSlug === 'alphabet-challenge' && <AlphabetChallengeGame key={`ac-${difficulty}`} difficulty={difficulty} onFinish={handleFinish} />}
           {selectedSlug === 'word-puzzle' && <WordPuzzleGame key={`wp-${difficulty}`} difficulty={difficulty} onFinish={handleFinish} />}
           {selectedSlug === 'multiplayer-race' && <MultiplayerRace />}

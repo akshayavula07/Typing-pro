@@ -1,13 +1,35 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
+function normalizeOrigin(url: string): string {
+  return url.trim().replace(/\/+$/, '');
+}
+
+const rawClientUrls = process.env.CLIENT_URL || 'http://localhost:5173,http://127.0.0.1:5174';
+const allowedOrigins = Array.from(
+  new Set(
+    rawClientUrls
+      .split(',')
+      .map(normalizeOrigin)
+      .filter(Boolean),
+  ),
+);
+
 export const config = {
   env: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT || 4000),
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  publicAppUrl: process.env.PUBLIC_APP_URL || process.env.CLIENT_URL || 'http://localhost:5173',
-  jwtSecret: process.env.JWT_SECRET || 'tm-dev-fallback-secret-change-me-please-2026',
+  clientUrl: rawClientUrls,
+  allowedOrigins,
+  publicAppUrl: normalizeOrigin(
+    process.env.PUBLIC_APP_URL || allowedOrigins[0] || 'http://localhost:5173',
+  ),
+  jwtSecret: (() => {
+    if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+      console.warn('[Security] WARNING: JWT_SECRET is not set in production environment!');
+    }
+    return process.env.JWT_SECRET || 'tm-dev-fallback-secret-change-me-please-2026';
+  })(),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   smtp: {
@@ -18,6 +40,12 @@ export const config = {
     from: process.env.EMAIL_FROM || 'Typing Pro <no-reply@typingpro.com>',
   },
 };
+
+export function isOriginAllowed(origin: string | undefined): boolean {
+  if (!origin) return true; // same-origin, curl, server-to-server health checks
+  const clean = normalizeOrigin(origin);
+  return config.allowedOrigins.includes(clean);
+}
 
 export interface CertTierConfig {
   tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND';

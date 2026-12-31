@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Award, Download, ShieldCheck } from 'lucide-react';
 import { CertificateRecord } from '../types';
+import { apiUrl } from '../lib/api';
 
 const TIER_STYLES: Record<string, string> = {
   BRONZE: 'from-amber-700 to-amber-500 text-amber-50',
@@ -88,7 +89,9 @@ export function CertificateCard({ cert, showDownload = true }: { cert: Certifica
             )}
             {showDownload && (
               <a
-                href={`/api/certificates/${encodeURIComponent(cert.certificateId)}/download`}
+                href={apiUrl(`/certificates/${encodeURIComponent(cert.certificateId)}/download`)}
+                target="_blank"
+                rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-gold to-amber-500 px-4 py-2.5 text-xs font-extrabold text-navy-950 shadow-lg transition hover:brightness-110"
               >
                 <Download className="h-4 w-4" /> PDF
