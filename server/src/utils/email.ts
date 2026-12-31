@@ -24,9 +24,14 @@ export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean;
         html: payload.html,
       });
       return { sent: true };
-    } catch (err) {
-      console.error('[Email] SMTP dispatch failed:', err);
+    } catch {
+      console.error('[Email] SMTP dispatch failed.');
     }
+  }
+
+  if (config.isProd) {
+    console.warn('[Email] Delivery unavailable; message not sent.');
+    return { sent: false };
   }
 
   console.log(`[Email Preview] To: ${payload.to} | Subject: ${payload.subject}`);
